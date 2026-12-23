@@ -6,18 +6,51 @@ os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["JWT_SECRET"] = "test-only-secret-that-is-long-enough-1234"
 
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+from sqlalchemy.schema import CreateSchema, DropSchema
 
+from app.config import settings
 from app.database import create_db_engine, get_db
 from app.main import app
 from app.rate_limit import login_limiter, signup_limiter
 
 ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
+
+# Optional: the address of a Postgres database to test on instead of SQLite.
+POSTGRES_URL = os.environ.get("TEST_DATABASE_URL")
+
+
+@pytest.fixture(scope="session")
+def postgres():
+    """An engine for creating and removing each test's schema."""
+    engine = create_db_engine(settings.use_psycopg_driver(POSTGRES_URL))
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def database_url(request, tmp_path):
+    """The address of a new, empty database (or Postgres schema) for one test."""
+    if not POSTGRES_URL:
+        yield f"sqlite:///{tmp_path / 'test.db'}"
+        return
+
+    # A schema is a separate folder of tables. Tests only see and delete their
+    # own, so the tables already in the database are never touched.
+    postgres = request.getfixturevalue("postgres")
+    schema = f"test_{uuid4().hex}"
+    with postgres.begin() as connection:
+        connection.execute(CreateSchema(schema))
+    url = postgres.url.update_query_dict({"options": f"-csearch_path={schema}"})
+    yield url.render_as_string(hide_password=False)
+    with postgres.begin() as connection:
+        connection.execute(DropSchema(schema, cascade=True))
 
 
 @pytest.fixture(autouse=True)
@@ -28,9 +61,9 @@ def fresh_rate_limits():
 
 
 @pytest.fixture
-def connection(tmp_path):
+def connection(database_url):
     """A connection to a new, empty database that only this test uses."""
-    engine = create_db_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    engine = create_db_engine(database_url)
     with engine.connect() as connection:
         yield connection
     engine.dispose()

@@ -6,6 +6,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Full-stack app: users sign up, log in, and manage their own expenses.
 
+## Status (updated 2026-12-24)
+- Steps 1 to 8 are done and pushed to `main`, along with two extras: abuse limits (see Security rules) and a website redesign.
+- Step 9 is done: the Neon database (project `expense-tracker`, Singapore, Postgres 18) has its tables. The API and website are not deployed yet.
+- Next: step 10.
+- Tests: 155 backend (on SQLite and on Neon) and 70 frontend, all passing.
+- Open items to settle during deployment:
+  - Backups: Neon's 6-hour restore for now; take a manual snapshot once there is real data.
+  - Step 10: choose Singapore on Render, near the database; run a single server process, because attempt counts live in memory; pin indirect Python packages too; decide whether `/docs` stays public.
+  - Step 11: add a limit per visitor (IP address); send security headers from Vercel.
+
+Update this section when a step is finished.
+
 ## Stack
 - Backend: Python 3.11+, FastAPI, SQLAlchemy 2.x, Alembic, Pydantic v2
 - Database: SQLite for development and tests, PostgreSQL (Neon) in production, chosen by `DATABASE_URL`; `psycopg[binary]` as the driver
@@ -24,6 +36,8 @@ backend/
     models.py      # User, Expense
     schemas.py     # request and response models
     security.py    # hashing, JWT, current-user dependency
+    rate_limit.py  # in-memory login and signup limits
+    dates.py       # today in Asia/Kolkata, period ranges
     routers/       # auth.py, expenses.py
   alembic/
   tests/
@@ -32,8 +46,11 @@ backend/
 frontend/
   src/
     api/           # one fetch wrapper that attaches the token
+    auth/          # login state and token storage
     pages/         # Login, Signup, Expenses
-    components/    # ExpenseForm, ExpenseList, Filters
+    components/    # AuthForm, ProtectedRoute, ExpenseForm, ExpenseList, Filters
+    money.ts       # rupees <-> paise
+    dates.ts       # date helpers
 ```
 
 ## Data model
@@ -44,6 +61,8 @@ frontend/
 
 Database notes:
 - `config.py` converts `postgresql://` and `postgres://` URLs to `postgresql+psycopg://`, so the driver is always psycopg 3 (SQLAlchemy 2.0 defaults to psycopg2, 2.1 to psycopg 3). The app and Alembic both use the converted URL.
+- `backend/.env.neon` (git-ignored) holds the direct Neon address. The app never reads it by itself; load it for one command: `(set -a; source .env.neon; set +a; alembic upgrade head)`.
+- Tests run on SQLite, or on Postgres when `TEST_DATABASE_URL` is set. Each test then uses its own temporary schema.
 - SQLite ignores foreign keys unless `PRAGMA foreign_keys=ON` is set on every connection. Set it in `database.py`, and make sure tests use it too.
 
 ## API (prefix `/api`)
@@ -74,6 +93,7 @@ Database notes:
 - `JWT_SECRET` comes from `.env`. The app must fail to start if it is missing.
 - Never commit `.env` or the database file. Never log passwords or tokens.
 - Passwords: minimum 8 characters.
+- Limits: 10 wrong passwords block an email for up to 15 minutes; 30 signups an hour across the site; at most 2 passwords hashed at a time; requests over 64 KB get 413.
 - Frontend keeps the token in localStorage (simple, but exposed to XSS, so never render raw HTML). On 401, clear it and go to login.
 
 ## Commands
@@ -114,15 +134,15 @@ An approval covers the current step only. If I ask for changes, make them, retes
 - Keep `.env.example` up to date, with placeholder values only.
 
 ## Steps
-1. Backend skeleton, `.gitignore`, `.env.example`, config, `/api/health`
-2. Database, models, first migration
-3. Signup, login, JWT protection
-4. Expense CRUD
-5. Filters and pagination
-6. Frontend setup, signup, login, protected routes
-7. Frontend expense list, add, edit, delete, filters
-8. Loading and error states, README
-9. Deploy the database (Neon)
+1. Backend skeleton, `.gitignore`, `.env.example`, config, `/api/health` (done)
+2. Database, models, first migration (done)
+3. Signup, login, JWT protection (done)
+4. Expense CRUD (done)
+5. Filters and pagination (done)
+6. Frontend setup, signup, login, protected routes (done)
+7. Frontend expense list, add, edit, delete, filters (done)
+8. Loading and error states, README (done)
+9. Deploy the database (Neon) (done)
 10. Deploy the API (Render)
 11. Deploy the frontend (Vercel)
 

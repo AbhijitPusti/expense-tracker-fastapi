@@ -3,7 +3,8 @@
 A web app for keeping track of your own spending, in Indian rupees. Sign up, add
 your expenses, and see what you spent by period and category.
 
-It currently runs on your own computer. It has not been deployed yet.
+The online database is ready, but the app itself still runs on your own computer.
+It has not been deployed yet.
 
 ## Features
 
@@ -18,7 +19,7 @@ It currently runs on your own computer. It has not been deployed yet.
 | Part | Tools |
 |---|---|
 | Backend | Python, FastAPI, SQLAlchemy, Alembic |
-| Database | SQLite for development, with PostgreSQL planned for production |
+| Database | SQLite for development, PostgreSQL (Neon) for production |
 | Login | JWT tokens, and passwords hashed with argon2 |
 | Frontend | React, TypeScript, Vite |
 | Tests | pytest, Vitest |
@@ -67,6 +68,37 @@ cd backend && source .venv/bin/activate && pytest
 ```
 cd frontend && npm test
 ```
+
+The backend tests use SQLite. See below for running them on PostgreSQL.
+
+## The online database (Neon)
+
+Your own copy of the app keeps using `backend/expenses.db`. The address of the
+online database goes in a separate file, `backend/.env.neon`, which must never be
+committed:
+
+```
+DATABASE_URL="postgresql://..."
+```
+
+Use Neon's direct address, the one without `-pooler`. The app does not read this
+file by itself, so you only reach the online database when you ask to. The
+brackets keep the address from staying in your terminal afterwards.
+
+Create or update the online tables, from `backend/`:
+
+```
+(set -a; source .env.neon; set +a; alembic upgrade head)
+```
+
+Run the tests on PostgreSQL. This is slow, because every query travels to Neon.
+Each test works in its own temporary schema, so your tables are not touched:
+
+```
+(source .env.neon; TEST_DATABASE_URL="$DATABASE_URL" pytest)
+```
+
+On the free plan, Neon can restore the database to any point in the last 6 hours.
 
 ## Settings
 

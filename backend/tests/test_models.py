@@ -51,7 +51,7 @@ def test_email_is_stored_lowercase(db):
 def test_same_email_in_different_case_is_rejected(db, user):
     db.add(User(email="ASHA@example.com", password_hash="x"))
 
-    with pytest.raises(IntegrityError, match="UNIQUE"):
+    with pytest.raises(IntegrityError, match="(?i)unique"):
         db.commit()
 
 
@@ -73,7 +73,7 @@ def test_smallest_and_very_large_amounts_are_accepted(db, user):
 def test_expense_needs_an_existing_user(db):
     db.add(make_expense(user_id=999))
 
-    with pytest.raises(IntegrityError, match="FOREIGN KEY"):
+    with pytest.raises(IntegrityError, match="(?i)foreign key"):
         db.commit()
 
 
