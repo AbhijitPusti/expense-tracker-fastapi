@@ -1,6 +1,16 @@
-import type { Expense } from "../api/expenses";
+import type { Category, Expense } from "../api/expenses";
 import { formatDate } from "../dates";
 import { formatRupees } from "../money";
+
+const ICONS: Record<Category, string> = {
+  Groceries: "🛒",
+  Leisure: "🎬",
+  Electronics: "🔌",
+  Utilities: "💡",
+  Clothing: "👕",
+  Health: "🩺",
+  Others: "📦",
+};
 
 type Props = {
   expenses: Expense[];
@@ -12,7 +22,7 @@ type Props = {
 export function ExpenseList({ expenses, hasFilters, onEdit, onDelete }: Props) {
   if (expenses.length === 0) {
     return (
-      <p>
+      <p className="panel empty">
         {hasFilters
           ? "No expenses match these filters."
           : "No expenses yet. Add your first one above."}
@@ -24,6 +34,10 @@ export function ExpenseList({ expenses, hasFilters, onEdit, onDelete }: Props) {
     <ul className="expense-list">
       {expenses.map((expense) => (
         <li key={expense.id}>
+          {/* Decoration only: the category is also written in words below. */}
+          <span className={`icon ${expense.category.toLowerCase()}`} aria-hidden="true">
+            {ICONS[expense.category]}
+          </span>
           <div className="details">
             {/* React shows these as plain text, even if they contain HTML. */}
             <strong>{expense.title}</strong>

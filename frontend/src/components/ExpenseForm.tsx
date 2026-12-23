@@ -57,7 +57,7 @@ export function ExpenseForm({ expense, onSave, onCancel }: Props) {
   return (
     <form className="panel expense-form" onSubmit={handleSubmit}>
       <h2>{isEditing ? "Edit expense" : "Add an expense"}</h2>
-      <label>
+      <label className="wide">
         Title
         <input
           required
@@ -79,6 +79,16 @@ export function ExpenseForm({ expense, onSave, onCancel }: Props) {
         />
       </label>
       <label>
+        Date
+        <input
+          type="date"
+          required
+          max="9999-12-31"
+          value={date}
+          onChange={(event) => setDate(event.target.value)}
+        />
+      </label>
+      <label className="wide">
         Category
         <select
           value={category}
@@ -88,16 +98,6 @@ export function ExpenseForm({ expense, onSave, onCancel }: Props) {
             <option key={name}>{name}</option>
           ))}
         </select>
-      </label>
-      <label>
-        Date
-        <input
-          type="date"
-          required
-          max="9999-12-31"
-          value={date}
-          onChange={(event) => setDate(event.target.value)}
-        />
       </label>
       <label className="wide">
         Note (optional)

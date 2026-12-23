@@ -125,88 +125,109 @@ export function Expenses() {
     }
   }
 
+  // The last page fetched, unless the custom dates are still incomplete.
+  const shownPage = datesProblem ? null : page;
+
   return (
     <>
-      <header className="topbar">
-        <strong>Expense Tracker</strong>
-        <span className="email">{user?.email}</span>
-        <button type="button" className="secondary" onClick={logout}>
-          Log out
-        </button>
-      </header>
-      <main className="page">
-        <h1>Your expenses</h1>
-
-        {/* A new key makes React start a fresh form with the right values. */}
-        {editing ? (
-          <ExpenseForm
-            key={editing.id}
-            expense={editing}
-            onSave={handleUpdate}
-            onCancel={() => setEditing(null)}
-          />
-        ) : (
-          <ExpenseForm key="new" onSave={handleAdd} />
-        )}
-
-        <Filters filters={filters} onChange={changeFilters} />
-
-        {deleteError && (
-          <p role="alert" className="error">
-            {deleteError}
-          </p>
-        )}
-        {datesProblem && <p>{datesProblem}</p>}
-
-        {!datesProblem && loadError && (
-          <div role="alert" className="panel">
-            <p className="error">{loadError}</p>
-            <button type="button" className="secondary" onClick={reload}>
-              Try again
-            </button>
-          </div>
-        )}
-        {!datesProblem && isLoading && !page && <p>Loading your expenses…</p>}
-
-        {!datesProblem && page && (
-          <div className={isLoading ? "results updating" : "results"} aria-busy={isLoading}>
-            <p className="total">
-              <strong>{formatRupees(page.total_amount_paise)}</strong>{" "}
-              <span className="muted">
-                {page.total} {page.total === 1 ? "expense" : "expenses"}
+      <header className="hero">
+        <div className="topbar">
+          <strong className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              ₹
+            </span>
+            Expense Tracker
+          </strong>
+          <span className="email">{user?.email}</span>
+          <button type="button" className="on-dark" onClick={logout}>
+            Log out
+          </button>
+        </div>
+        <div className="summary">
+          <h1>Your expenses</h1>
+          {shownPage && (
+            <p className={isLoading ? "total updating" : "total"}>
+              <strong>{formatRupees(shownPage.total_amount_paise)}</strong>{" "}
+              <span>
+                {shownPage.total} {shownPage.total === 1 ? "expense" : "expenses"}
               </span>
             </p>
-            <ExpenseList
-              expenses={page.items}
-              hasFilters={hasFilters}
-              onEdit={setEditing}
-              onDelete={handleDelete}
+          )}
+        </div>
+      </header>
+
+      <main className="page">
+        <div className="form-column">
+          {/* A new key makes React start a fresh form with the right values. */}
+          {editing ? (
+            <ExpenseForm
+              key={editing.id}
+              expense={editing}
+              onSave={handleUpdate}
+              onCancel={() => setEditing(null)}
             />
-            {page.total > PAGE_SIZE && (
-              <nav className="pager" aria-label="Pages">
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={offset === 0}
-                  onClick={() => setOffset(offset - PAGE_SIZE)}
-                >
-                  Previous
-                </button>
-                <span>
-                  Page {offset / PAGE_SIZE + 1} of {Math.ceil(page.total / PAGE_SIZE)}
-                </span>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={offset + PAGE_SIZE >= page.total}
-                  onClick={() => setOffset(offset + PAGE_SIZE)}
-                >
-                  Next
-                </button>
-              </nav>
-            )}
-          </div>
-        )}
+          ) : (
+            <ExpenseForm key="new" onSave={handleAdd} />
+          )}
+        </div>
+
+        <div className="list-column">
+          <Filters filters={filters} onChange={changeFilters} />
+
+          {deleteError && (
+            <p role="alert" className="error panel">
+              {deleteError}
+            </p>
+          )}
+          {datesProblem && <p className="panel empty">{datesProblem}</p>}
+
+          {!datesProblem && loadError && (
+            <div role="alert" className="panel">
+              <p className="error">{loadError}</p>
+              <button type="button" className="secondary" onClick={reload}>
+                Try again
+              </button>
+            </div>
+          )}
+          {!datesProblem && isLoading && !page && (
+            <p className="panel empty">Loading your expenses…</p>
+          )}
+
+          {shownPage && (
+            <div className={isLoading ? "updating" : undefined} aria-busy={isLoading}>
+              <ExpenseList
+                expenses={shownPage.items}
+                hasFilters={hasFilters}
+                onEdit={setEditing}
+                onDelete={handleDelete}
+              />
+              {shownPage.total > PAGE_SIZE && (
+                <nav className="pager" aria-label="Pages">
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={offset === 0}
+                    onClick={() => setOffset(offset - PAGE_SIZE)}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    Page {offset / PAGE_SIZE + 1} of{" "}
+                    {Math.ceil(shownPage.total / PAGE_SIZE)}
+                  </span>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={offset + PAGE_SIZE >= shownPage.total}
+                    onClick={() => setOffset(offset + PAGE_SIZE)}
+                  >
+                    Next
+                  </button>
+                </nav>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Always present, so that screen readers notice when its text changes. */}
         <div role="status" className="message">

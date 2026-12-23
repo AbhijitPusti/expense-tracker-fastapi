@@ -1,11 +1,17 @@
+/* --- Colours and basics --- */
+
 :root {
-  --text: #1c2430;
-  --muted: #5a6675;
-  --border: #c9d1da;
-  --background: #f4f6f8;
-  --accent: #0b6b57;
+  --text: #14231f;
+  --muted: #55645f;
+  --border: #d5ddd9;
+  --background: #eef3f0;
+  --green: #0b6b57;
+  --green-dark: #084538;
+  --marigold: #ffb82e;
   --error: #b3261e;
+  --shadow: 0 1px 2px rgb(8 69 56 / 8%), 0 6px 20px rgb(8 69 56 / 8%);
   font-family: system-ui, sans-serif;
+  line-height: 1.4;
   color: var(--text);
   background: var(--background);
 }
@@ -18,29 +24,45 @@ body {
   margin: 0;
 }
 
+h1,
+h2 {
+  margin: 0;
+}
+
 h1 {
-  margin: 0 0 1rem;
   font-size: 1.5rem;
 }
 
+h2 {
+  font-size: 1.125rem;
+}
+
 a {
-  color: var(--accent);
+  color: var(--green);
 }
 
-.card {
-  max-width: 24rem;
-  margin: 10vh auto 0;
-  padding: 1.5rem;
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
+.brand {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0;
+  color: white;
+  font-weight: 700;
 }
 
-@media (max-width: 26rem) {
-  .card {
-    margin: 1rem;
-  }
+.brand-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--green-dark);
+  font-size: 1.25rem;
+  background: var(--marigold);
+  border-radius: 0.6rem;
 }
+
+/* --- Forms and buttons --- */
 
 form {
   display: grid;
@@ -49,7 +71,8 @@ form {
 
 label {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.3rem;
+  font-size: 0.9rem;
   font-weight: 600;
 }
 
@@ -57,23 +80,37 @@ label {
 input,
 select,
 button {
-  padding: 0.6rem 0.75rem;
+  padding: 0.65rem 0.75rem;
   font: inherit;
+  font-size: 1rem;
   font-weight: 400;
   border: 1px solid var(--border);
-  border-radius: 0.375rem;
+  border-radius: 0.6rem;
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+  background: #f8faf9;
 }
 
 button {
   color: white;
   font-weight: 600;
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--green);
+  border-color: var(--green);
   cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+button:hover:enabled {
+  background: var(--green-dark);
 }
 
 button:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -83,9 +120,35 @@ button.secondary {
   border-color: var(--border);
 }
 
+button.secondary:hover:enabled {
+  background: var(--background);
+}
+
+button.danger {
+  color: var(--error);
+}
+
+button.danger:hover:enabled {
+  background: #fdecea;
+}
+
+button.on-dark {
+  flex-shrink: 0;
+  background: transparent;
+  border-color: rgb(255 255 255 / 45%);
+}
+
+button.on-dark:hover:enabled {
+  background: rgb(255 255 255 / 15%);
+}
+
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--green);
   outline-offset: 2px;
+}
+
+.hero :focus-visible {
+  outline-color: var(--marigold);
 }
 
 .hint {
@@ -99,67 +162,8 @@ button.secondary {
   color: var(--error);
 }
 
-.topbar {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  background: white;
-  border-bottom: 1px solid var(--border);
-}
-
-/* Takes the free space, and shortens a long email instead of overflowing. */
-.email {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
+.muted {
   color: var(--muted);
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.topbar button {
-  flex-shrink: 0;
-}
-
-.page {
-  max-width: 50rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem;
-}
-
-h2 {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
-input,
-select {
-  width: 100%;
-  min-width: 0;
-  color: var(--text);
-  background: white;
-}
-
-.panel {
-  margin: 0 0 1rem;
-  padding: 1rem;
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-}
-
-.expense-form,
-.filters {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-}
-
-.expense-form h2,
-.wide {
-  grid-column: 1 / -1;
 }
 
 .actions {
@@ -167,21 +171,211 @@ select {
   gap: 0.5rem;
 }
 
-.muted {
-  color: var(--muted);
+/* --- Login and signup --- */
+
+.auth-page,
+.hero {
+  position: relative;
+  isolation: isolate; /* keeps the large symbol behind the content */
+  overflow: hidden;
+  background: var(--green-dark);
+}
+
+/* A large rupee symbol as decoration. The empty text after the slash stops
+   screen readers from reading it out. */
+.auth-page::before,
+.hero::before {
+  position: absolute;
+  z-index: -1;
+  color: rgb(255 255 255 / 6%);
+  font-weight: 800;
+  line-height: 0.8;
+  content: "₹" / "";
+}
+
+.auth-page::before {
+  right: -2rem;
+  bottom: -4rem;
+  font-size: 44rem;
+}
+
+.auth-page {
+  display: grid;
+  gap: 1.5rem;
+  align-content: center;
+  justify-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 1rem;
+}
+
+.auth-page .brand {
+  font-size: 1.375rem;
+}
+
+.card {
+  width: 100%;
+  max-width: 24rem;
+  padding: 1.75rem;
+  background: white;
+  border-top: 0.3rem solid var(--marigold);
+  border-radius: 1rem;
+  box-shadow: 0 1.25rem 3rem rgb(0 0 0 / 25%);
+}
+
+.card h1 {
+  margin-bottom: 1.25rem;
+}
+
+.card > p {
+  margin: 1.25rem 0 0;
+}
+
+/* --- Header with the total --- */
+
+.hero {
+  padding: 0 1rem 4.5rem;
+  color: white;
+}
+
+.hero::before {
+  top: 0.5rem;
+  right: 2%;
+  font-size: 22rem;
+}
+
+.topbar,
+.summary {
+  max-width: 68rem;
+  margin: 0 auto;
+}
+
+.topbar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 0;
+}
+
+/* Takes the free space, and shortens a long email instead of overflowing. */
+.email {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #cfe3db;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Keeps its height while the total is loading, so that nothing jumps. */
+.summary {
+  min-height: 7.5rem;
+  padding-top: 1rem;
+}
+
+.summary h1 {
+  color: #cfe3db;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  margin: 0.25rem 0 0;
+  color: #cfe3db;
 }
 
 .total strong {
-  font-size: 1.5rem;
+  color: white;
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+/* --- Expenses page --- */
+
+/* The cards overlap the green header. */
+.page {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  max-width: 70rem; /* 68rem like the header, plus the padding */
+  margin: -3rem auto 0;
+  padding: 0 1rem 5rem;
+}
+
+.form-column,
+.list-column {
+  min-width: 0;
+}
+
+@media (min-width: 56rem) {
+  .page {
+    grid-template-columns: 21rem 1fr;
+    align-items: start;
+  }
+
+  .form-column {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.panel {
+  margin: 0 0 1rem;
+  padding: 1.25rem;
+  background: white;
+  border: 0;
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.panel .error {
+  margin-bottom: 0.75rem;
+}
+
+.form-column .panel {
+  margin: 0;
+}
+
+.empty {
+  padding: 2.5rem 1.25rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.expense-form {
+  grid-template-columns: 1fr 1fr;
+}
+
+.expense-form h2,
+.wide {
+  grid-column: 1 / -1;
+}
+
+.expense-form .actions button[type="submit"] {
+  flex: 1;
+}
+
+.filters {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 }
 
 .expense-list {
   margin: 0;
   padding: 0;
+  overflow: hidden;
   list-style: none;
   background: white;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
 }
 
 .expense-list li {
@@ -189,28 +383,103 @@ select {
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   align-items: center;
-  padding: 0.75rem 1rem;
+  padding: 0.9rem 1.25rem;
+}
+
+.expense-list li:hover {
+  background: #f8faf9;
 }
 
 .expense-list li + li {
   border-top: 1px solid var(--border);
 }
 
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.35rem;
+  border-radius: 0.8rem;
+}
+
+.groceries {
+  background: #d8f0dc;
+}
+
+.leisure {
+  background: #e6defa;
+}
+
+.electronics {
+  background: #d6e8fb;
+}
+
+.utilities {
+  background: #ffeebf;
+}
+
+.clothing {
+  background: #fbdde8;
+}
+
+.health {
+  background: #fddfd6;
+}
+
+.others {
+  background: #e4e8e6;
+}
+
 .details {
   display: grid;
-  flex: 1 1 12rem;
+  flex: 1 1 5rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+.details .muted {
+  font-size: 0.9rem;
+}
+
 /* Digits of equal width, so amounts line up. */
 .amount {
-  font-weight: 600;
+  margin-left: auto; /* stay on the right, even on a line of its own */
+  font-size: 1.1rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-button.danger {
-  color: var(--error);
+/* On phones, the buttons go on their own line, level with the title. */
+@media (max-width: 36rem) {
+  .hero::before {
+    font-size: 15rem;
+  }
+
+  .expense-list li {
+    column-gap: 0.75rem;
+    padding-inline: 1rem;
+  }
+
+  .icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.1rem;
+  }
+
+  .amount {
+    font-size: 1rem;
+  }
+
+  .expense-list .actions {
+    flex-basis: 100%;
+    padding-left: 3rem; /* the icon plus the gap */
+  }
+
+  .expense-list button {
+    padding-block: 0.4rem;
+  }
 }
 
 .pager {
@@ -221,24 +490,11 @@ button.danger {
   margin-top: 1rem;
 }
 
-/* Hidden on screen, but still read out by screen readers. */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 /* Fade the old list while a new one loads. The delay avoids a flicker when the
    reply is quick. */
 .updating {
   opacity: 0.5;
   transition: opacity 0.1s 0.25s;
-}
-
-.panel .error {
-  margin-bottom: 0.75rem;
 }
 
 .message {
@@ -247,14 +503,25 @@ button.danger {
   left: 50%;
   width: max-content;
   max-width: calc(100% - 2rem);
-  padding: 0.75rem 1rem;
-  color: white;
-  background: var(--text);
-  border-radius: 0.375rem;
+  padding: 0.8rem 1.25rem;
+  color: var(--text);
+  font-weight: 600;
+  background: var(--marigold);
+  border-radius: 0.8rem;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
   transform: translateX(-50%);
   pointer-events: none; /* never block a button underneath */
 }
 
 .message:empty {
   visibility: hidden;
+}
+
+/* Hidden on screen, but still read out by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

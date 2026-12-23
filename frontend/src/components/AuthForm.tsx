@@ -36,47 +36,55 @@ export function AuthForm({ title, isNewPassword = false, onSubmit, children }: P
   }
 
   return (
-    <main className="card">
-      <h1>{title}</h1>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            autoComplete={isNewPassword ? "new-password" : "current-password"}
-            required
-            minLength={isNewPassword ? 8 : undefined}
-            maxLength={128}
-            aria-describedby={isNewPassword ? "password-hint" : undefined}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-        </label>
-        {isNewPassword && (
-          <p id="password-hint" className="hint">
-            At least 8 characters
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={isSending}>
-          {isSending ? "Please wait…" : title}
-        </button>
-      </form>
-      <p>{children}</p>
-    </main>
+    <div className="auth-page">
+      <p className="brand">
+        <span className="brand-mark" aria-hidden="true">
+          ₹
+        </span>
+        Expense Tracker
+      </p>
+      <main className="card">
+        <h1>{title}</h1>
+        <form onSubmit={handleSubmit}>
+          <label>
+            Email
+            <input
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              autoComplete={isNewPassword ? "new-password" : "current-password"}
+              required
+              minLength={isNewPassword ? 8 : undefined}
+              maxLength={128}
+              aria-describedby={isNewPassword ? "password-hint" : undefined}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+          {isNewPassword && (
+            <p id="password-hint" className="hint">
+              At least 8 characters
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={isSending}>
+            {isSending ? "Please wait…" : title}
+          </button>
+        </form>
+        <p>{children}</p>
+      </main>
+    </div>
   );
 }
