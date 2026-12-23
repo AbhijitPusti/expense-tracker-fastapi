@@ -1,6 +1,6 @@
 import datetime as dt
 import re
-from typing import Annotated
+from typing import Annotated, Self
 
 from pydantic import (
     AfterValidator,
@@ -11,8 +11,10 @@ from pydantic import (
     Field,
     SecretStr,
     StringConstraints,
+    model_validator,
 )
 
+from app.dates import Period
 from app.models import Category
 
 MAX_AMOUNT_PAISE = 10**12  # 1,000 crore rupees, to catch typing mistakes
@@ -133,5 +135,32 @@ class ExpenseResponse(BaseModel):
     updated_at: UtcDatetime
 
 
+class ExpenseFilters(BaseModel):
+    """The query parameters of GET /expenses."""
+
+    # forbid: a misspelled filter is an error, instead of showing everything.
+    model_config = ConfigDict(extra="forbid")
+
+    period: Period | None = None
+    start_date: ExpenseDate | None = None
+    end_date: ExpenseDate | None = None
+    category: Category | None = None
+    limit: int = Field(default=20, ge=1, le=100)
+    offset: int = Field(default=0, ge=0, le=2**31 - 1)
+
+    @model_validator(mode="after")
+    def check_dates(self) -> Self:
+        if self.period == Period.CUSTOM:
+            if self.start_date is None or self.end_date is None:
+                raise ValueError("custom period needs start_date and end_date")
+            if self.start_date > self.end_date:
+                raise ValueError("start_date must not be after end_date")
+        elif self.start_date is not None or self.end_date is not None:
+            raise ValueError("start_date and end_date need period=custom")
+        return self
+
+
 class ExpenseListResponse(BaseModel):
-    items: list[ExpenseResponse]
+    items: list[ExpenseResponse]  # one page
+    total: int  # how many expenses match the filters, on all pages
+    total_amount_paise: int  # what they add up to, on all pages

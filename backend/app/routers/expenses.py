@@ -1,13 +1,15 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dates import Period, rolling_range, today_in_india
 from app.models import Expense
 from app.schemas import (
     ExpenseCreate,
+    ExpenseFilters,
     ExpenseListResponse,
     ExpenseResponse,
     ExpenseUpdate,
@@ -41,14 +43,50 @@ def get_own_expense(
 OwnExpense = Annotated[Expense, Depends(get_own_expense)]
 
 
-@router.get("", response_model=ExpenseListResponse)
-def list_expenses(user: CurrentUser, db: DbSession):
-    expenses = db.scalars(
+def filter_conditions(filters: ExpenseFilters, user_id: int) -> list[ColumnElement]:
+    """Turn the filters into conditions that must all be true."""
+    conditions = [Expense.user_id == user_id]
+
+    if filters.period is not None:
+        if filters.period == Period.CUSTOM:
+            start, end = filters.start_date, filters.end_date
+        else:
+            start, end = rolling_range(filters.period, today_in_india())
+        # BETWEEN includes both ends.
+        conditions.append(Expense.expense_date.between(start, end))
+
+    if filters.category is not None:
+        conditions.append(Expense.category == filters.category)
+
+    return conditions
+
+
+@router.get("")
+def list_expenses(
+    filters: Annotated[ExpenseFilters, Query()], user: CurrentUser, db: DbSession
+) -> ExpenseListResponse:
+    conditions = filter_conditions(filters, user.id)
+
+    # The database counts and adds up every match, not just this page.
+    # SUM of no rows is NULL, so coalesce turns it into 0.
+    total, total_amount = db.execute(
+        select(
+            func.count(), func.coalesce(func.sum(Expense.amount_paise), 0)
+        ).where(*conditions)
+    ).one()
+
+    page = db.scalars(
         select(Expense)
-        .where(Expense.user_id == user.id)
+        .where(*conditions)
         .order_by(Expense.expense_date.desc(), Expense.id.desc())
+        .limit(filters.limit)
+        .offset(filters.offset)
     )
-    return {"items": expenses.all()}
+    return ExpenseListResponse(
+        items=[ExpenseResponse.model_validate(expense) for expense in page],
+        total=total,
+        total_amount_paise=int(total_amount),  # Postgres returns a Decimal
+    )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=ExpenseResponse)
