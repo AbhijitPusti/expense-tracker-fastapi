@@ -13,16 +13,10 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.database import create_db_engine
+from app.database import create_db_engine, get_db
 from app.main import app
 
 ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
-
-
-@pytest.fixture
-def client():
-    with TestClient(app) as test_client:
-        yield test_client
 
 
 @pytest.fixture
@@ -42,9 +36,28 @@ def alembic_config(connection):
 
 
 @pytest.fixture
-def db(connection, alembic_config):
-    """A session on a database built by the real migrations."""
+def migrated_engine(connection, alembic_config):
+    """The test database, with its tables built by the real migrations."""
     command.upgrade(alembic_config, "head")
     connection.commit()
-    with Session(connection) as session:
+    return connection.engine
+
+
+@pytest.fixture
+def db(migrated_engine):
+    with Session(migrated_engine) as session:
         yield session
+
+
+@pytest.fixture
+def client(migrated_engine):
+    """An API client whose requests use the test database."""
+
+    def get_test_db():
+        with Session(migrated_engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = get_test_db
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
