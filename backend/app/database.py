@@ -22,8 +22,13 @@ class Base(DeclarativeBase):
 
 
 def create_db_engine(url: str) -> Engine:
-    # pool_pre_ping replaces connections that the server closed while idle.
-    engine = create_engine(url, pool_pre_ping=True)
+    engine = create_engine(
+        url,
+        # Replace connections that the server closed while idle.
+        pool_pre_ping=True,
+        # Keep saved values, such as password hashes, out of error logs.
+        hide_parameters=True,
+    )
 
     if engine.dialect.name == "sqlite":
 

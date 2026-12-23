@@ -84,3 +84,12 @@ def test_database_rejects_unknown_category(db, user):
     # Plain SQL skips the Python enum, so this tests the database's own check.
     with pytest.raises(IntegrityError, match="ck_expenses_category"):
         db.execute(text("UPDATE expenses SET category = 'Travel'"))
+
+
+def test_database_errors_do_not_show_saved_values(db, user):
+    db.add(User(email=user.email, password_hash="private-hash"))
+
+    with pytest.raises(IntegrityError) as error:
+        db.commit()
+
+    assert "private-hash" not in str(error.value)
