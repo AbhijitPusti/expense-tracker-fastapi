@@ -5,6 +5,7 @@ import { CATEGORIES } from "../api/expenses";
 import type { Category, Expense, ExpenseInput } from "../api/expenses";
 import { todayInIndia } from "../dates";
 import { parseRupees, toRupeesInput } from "../money";
+import { SlowNotice } from "./SlowNotice";
 
 type Props = {
   expense?: Expense; // given when editing, left out when adding
@@ -122,6 +123,7 @@ export function ExpenseForm({ expense, onSave, onCancel }: Props) {
           </button>
         )}
       </div>
+      {isSaving && <SlowNotice />}
     </form>
   );
 }

@@ -15,6 +15,7 @@ import { useAuth } from "../auth/AuthContext";
 import { ExpenseForm } from "../components/ExpenseForm";
 import { ExpenseList } from "../components/ExpenseList";
 import { Filters } from "../components/Filters";
+import { SlowNotice } from "../components/SlowNotice";
 import { formatRupees } from "../money";
 
 type User = { id: number; email: string };
@@ -192,6 +193,7 @@ export function Expenses() {
           {!datesProblem && isLoading && !page && (
             <p className="panel empty">Loading your expenses…</p>
           )}
+          {!datesProblem && isLoading && <SlowNotice />}
 
           {shownPage && (
             <div className={isLoading ? "updating" : undefined} aria-busy={isLoading}>

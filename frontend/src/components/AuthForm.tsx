@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 import { Navigate } from "react-router";
 
 import { useAuth } from "../auth/AuthContext";
+import { SlowNotice } from "./SlowNotice";
 
 type Props = {
   title: string;
@@ -82,6 +83,7 @@ export function AuthForm({ title, isNewPassword = false, onSubmit, children }: P
           <button type="submit" disabled={isSending}>
             {isSending ? "Please wait…" : title}
           </button>
+          {isSending && <SlowNotice />}
         </form>
         <p>{children}</p>
       </main>
