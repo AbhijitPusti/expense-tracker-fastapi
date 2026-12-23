@@ -8,12 +8,12 @@ Full-stack app: users sign up, log in, and manage their own expenses.
 
 ## Status (updated 2026-12-24)
 - Steps 1 to 8 are done and pushed to `main`, along with two extras: abuse limits (see Security rules) and a website redesign.
-- Step 9 is done: the Neon database (project `expense-tracker`, Singapore, Postgres 18) has its tables. The API and website are not deployed yet.
-- Next: step 10.
+- Step 9 is done: the Neon database (project `expense-tracker`, Singapore, Postgres 18) has its tables.
+- Step 10 is done: the API is live on Render's free plan at https://expense-tracker-fastapi-gi32.onrender.com. Pushing a change in `backend/` to `main` deploys it.
+- Next: step 11. The website is not deployed yet.
 - Tests: 155 backend (on SQLite and on Neon) and 70 frontend, all passing.
 - Open items to settle during deployment:
   - Backups: Neon's 6-hour restore for now; take a manual snapshot once there is real data.
-  - Step 10: choose Singapore on Render, near the database; run a single server process, because attempt counts live in memory; pin indirect Python packages too; decide whether `/docs` stays public.
   - Step 11: add a limit per visitor (IP address); send security headers from Vercel.
 
 Update this section when a step is finished.
@@ -60,6 +60,7 @@ frontend/
 - Currency is INR. The API takes and returns integer paise; the UI converts to rupees. Never use floats for money.
 
 Database notes:
+- Deploying does not run migrations. Run them by hand against Neon before pushing code that needs them.
 - `config.py` converts `postgresql://` and `postgres://` URLs to `postgresql+psycopg://`, so the driver is always psycopg 3 (SQLAlchemy 2.0 defaults to psycopg2, 2.1 to psycopg 3). The app and Alembic both use the converted URL.
 - `backend/.env.neon` (git-ignored) holds the direct Neon address. The app never reads it by itself; load it for one command: `(set -a; source .env.neon; set +a; alembic upgrade head)`.
 - Tests run on SQLite, or on Postgres when `TEST_DATABASE_URL` is set. Each test then uses its own temporary schema.
@@ -143,13 +144,15 @@ An approval covers the current step only. If I ask for changes, make them, retes
 7. Frontend expense list, add, edit, delete, filters (done)
 8. Loading and error states, README (done)
 9. Deploy the database (Neon) (done)
-10. Deploy the API (Render)
+10. Deploy the API (Render) (done)
 11. Deploy the frontend (Vercel)
 
 ## Deployment (steps 9 to 11)
 - I create the accounts and enter secrets in each dashboard myself. Tell me exactly what to click; never ask me to paste a secret into the chat.
 - Use free plans only. Check the current limits before we start.
 - Neon: the app reads `DATABASE_URL`; run `alembic upgrade head` against it.
+- Render settings kept on purpose: `WEB_CONCURRENCY=1` (attempt counts live in one process's memory), `PYTHON_VERSION=3.15.2`, and `/docs` stays public.
+- `backend/constraints.txt` pins every backend package, including indirect ones. Update it with `requirements.txt`.
 - Render: root `backend`, start with `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, set `DATABASE_URL` and a new `JWT_SECRET`. Do not use SQLite here, because the files are lost on restart.
 - Vercel: root `frontend`; in `vercel.json`, rewrite `/api/*` to the Render URL and other routes to `index.html`.
 - Finish by testing signup, login and CRUD on the live URL.

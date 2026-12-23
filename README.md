@@ -3,8 +3,9 @@
 A web app for keeping track of your own spending, in Indian rupees. Sign up, add
 your expenses, and see what you spent by period and category.
 
-The online database is ready, but the app itself still runs on your own computer.
-It has not been deployed yet.
+The API and its database are online. The website still runs on your own computer.
+
+Live API: https://expense-tracker-fastapi-gi32.onrender.com/docs
 
 ## Features
 
@@ -100,6 +101,25 @@ Each test works in its own temporary schema, so your tables are not touched:
 
 On the free plan, Neon can restore the database to any point in the last 6 hours.
 
+## The online API (Render)
+
+Render runs the API from the `backend` folder of the `main` branch. Every push
+that changes `backend/` goes live automatically.
+
+| Render setting | Value |
+|---|---|
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| Health Check Path | `/api/health` |
+| `PYTHON_VERSION` | `3.15.2` |
+| `WEB_CONCURRENCY` | `1`, because login attempts are counted in one process's memory |
+| `DATABASE_URL`, `JWT_SECRET` | Secrets, entered only in Render |
+
+- Deploying does not change the database tables. Run `alembic upgrade head`
+  yourself, as shown above, before pushing code that needs new tables.
+- On the free plan the API sleeps after 15 minutes without visitors. The next
+  request takes about a minute.
+
 ## Settings
 
 The backend reads these from `backend/.env`, which must never be committed.
@@ -132,5 +152,6 @@ frontend/
 | Problem | Fix |
 |---|---|
 | `no such table: users` | Run `alembic upgrade head` in `backend/` |
+| The live API takes a minute to answer | It was asleep. Wait, then try again |
 | The API stops with a `jwt_secret` error | Set a long `JWT_SECRET` in `backend/.env` |
 | The website says "The server has a problem" | Check that the API is running, and look at its terminal |
