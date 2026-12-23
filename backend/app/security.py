@@ -1,4 +1,7 @@
 import datetime as dt
+from collections.abc import Iterator
+from contextlib import contextmanager
+from threading import BoundedSemaphore
 from typing import Annotated
 
 import jwt
@@ -15,6 +18,16 @@ from app.models import User
 ALGORITHM = "HS256"
 TOKEN_LIFETIME = dt.timedelta(minutes=60)
 
+# Each password check needs 64 MiB, so only a few may run at the same time.
+MAX_HASHING = 2
+# Also limit the queue, so that waiting logins can't take every worker thread
+# and block the rest of the API.
+MAX_HASHING_OR_WAITING = 10
+MAX_WAIT_SECONDS = 5
+
+hashing_slots = BoundedSemaphore(MAX_HASHING)
+queue_places = BoundedSemaphore(MAX_HASHING_OR_WAITING)
+
 password_hasher = PasswordHasher()
 
 # Checked when an email is unknown, so that login takes as long as it does for
@@ -25,13 +38,36 @@ DUMMY_HASH = password_hasher.hash("no account uses this password")
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
+@contextmanager
+def hashing_slot() -> Iterator[None]:
+    """Wait for a turn to use the password hasher, or reply 503."""
+    busy = HTTPException(
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="The server is busy. Please try again.",
+        headers={"Retry-After": str(MAX_WAIT_SECONDS)},
+    )
+    if not queue_places.acquire(blocking=False):
+        raise busy
+    try:
+        if not hashing_slots.acquire(timeout=MAX_WAIT_SECONDS):
+            raise busy
+        try:
+            yield
+        finally:
+            hashing_slots.release()
+    finally:
+        queue_places.release()
+
+
 def hash_password(password: str) -> str:
-    return password_hasher.hash(password)
+    with hashing_slot():
+        return password_hasher.hash(password)
 
 
 def verify_password(password: str, password_hash: str) -> bool:
     try:
-        return password_hasher.verify(password_hash, password)
+        with hashing_slot():
+            return password_hasher.verify(password_hash, password)
     except (VerificationError, InvalidHashError):
         return False
 

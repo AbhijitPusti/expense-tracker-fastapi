@@ -1,8 +1,13 @@
 import datetime as dt
+import time
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 
 import jwt
 import pytest
+from fastapi import HTTPException
 
+from app import security
 from app.config import settings
 from app.security import (
     create_access_token,
@@ -69,3 +74,38 @@ def test_expired_token_is_rejected():
 )
 def test_untrustworthy_token_is_rejected(token):
     assert read_user_id(token) is None
+
+
+def test_only_a_few_passwords_are_hashed_at_once():
+    lock = Lock()
+    running = most_running = 0
+
+    def use_slot(_):
+        nonlocal running, most_running
+        with security.hashing_slot():
+            with lock:
+                running += 1
+                most_running = max(most_running, running)
+            time.sleep(0.01)
+            with lock:
+                running -= 1
+
+    workers = security.MAX_HASHING_OR_WAITING
+    with ThreadPoolExecutor(workers) as pool:
+        list(pool.map(use_slot, range(workers)))
+
+    assert most_running == security.MAX_HASHING
+
+
+def test_a_full_queue_is_refused_at_once():
+    for _ in range(security.MAX_HASHING_OR_WAITING):
+        security.queue_places.acquire()
+    try:
+        with pytest.raises(HTTPException) as error:
+            hash_password("correct horse")
+    finally:
+        for _ in range(security.MAX_HASHING_OR_WAITING):
+            security.queue_places.release()
+
+    assert error.value.status_code == 503
+    assert hash_password("correct horse")  # works again afterwards

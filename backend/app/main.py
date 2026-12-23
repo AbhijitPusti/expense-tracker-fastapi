@@ -7,7 +7,10 @@ from fastapi.exceptions import RequestValidationError
 from app.config import settings  # noqa: F401
 from app.routers import auth, expenses
 
-app = FastAPI(title="Expense Tracker API")
+# The largest valid expense is far smaller than this.
+MAX_BODY_BYTES = 64 * 1024
+
+app = FastAPI(title="Expense Tracker API", max_body_size=MAX_BODY_BYTES)
 app.include_router(auth.router, prefix="/api")
 app.include_router(expenses.router, prefix="/api")
 

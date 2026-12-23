@@ -4,8 +4,10 @@ import jwt
 import pytest
 from sqlalchemy import select
 
+from app import security
 from app.config import settings
 from app.models import User
+from app.rate_limit import signup_limiter
 
 ASHA = {"email": "asha@example.com", "password": "correct horse"}
 
@@ -119,3 +121,69 @@ def test_token_of_a_deleted_user_is_rejected(client, asha, db):
     db.commit()
 
     assert get_me(client, token).status_code == 401
+
+
+# --- Limits ---
+
+
+def login(client, **changes):
+    return client.post("/api/auth/login", json=ASHA | changes)
+
+
+@pytest.mark.parametrize("email", ["asha@example.com", "nobody@example.com"])
+def test_login_is_blocked_after_10_wrong_passwords(client, asha, email):
+    statuses = [login(client, email=email, password="no").status_code for _ in range(11)]
+
+    assert statuses == [401] * 10 + [429]
+
+
+def test_a_blocked_email_is_refused_even_with_the_right_password(client, asha):
+    for _ in range(10):
+        login(client, password="wrong")
+
+    response = login(client, email="ASHA@example.com")  # same account
+
+    assert response.status_code == 429
+    assert response.json()["detail"] == "Too many attempts. Try again in 15 minutes."
+
+
+def test_blocking_one_email_does_not_affect_others(client, asha):
+    for _ in range(11):
+        login(client, email="nobody@example.com", password="wrong")
+
+    assert login(client).status_code == 200
+
+
+def test_a_successful_login_resets_the_count(client, asha):
+    for _ in range(2):
+        for _ in range(9):
+            assert login(client, password="wrong").status_code == 401
+        assert login(client).status_code == 200
+
+
+def test_signups_are_limited_but_failed_ones_do_not_count(client, asha, monkeypatch):
+    monkeypatch.setattr(signup_limiter, "limit", 2)
+
+    def sign_up(email):
+        body = ASHA | {"email": email}
+        return client.post("/api/auth/signup", json=body).status_code
+
+    # asha was the first of the two.
+    assert [sign_up("asha@example.com") for _ in range(3)] == [409] * 3
+    assert sign_up("b@example.com") == 201
+    assert sign_up("c@example.com") == 429
+
+
+def test_busy_server_replies_503_and_does_not_count_the_attempt(
+    client, asha, monkeypatch
+):
+    monkeypatch.setattr(security, "MAX_WAIT_SECONDS", 0.01)
+    for _ in range(security.MAX_HASHING):
+        security.hashing_slots.acquire()
+    try:
+        assert {login(client).status_code for _ in range(11)} == {503}
+    finally:
+        for _ in range(security.MAX_HASHING):
+            security.hashing_slots.release()
+
+    assert login(client).status_code == 200

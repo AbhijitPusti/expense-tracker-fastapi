@@ -15,8 +15,16 @@ from sqlalchemy.orm import Session
 
 from app.database import create_db_engine, get_db
 from app.main import app
+from app.rate_limit import login_limiter, signup_limiter
 
 ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    """Stop one test's attempts from counting in the next test."""
+    login_limiter.clear()
+    signup_limiter.clear()
 
 
 @pytest.fixture
