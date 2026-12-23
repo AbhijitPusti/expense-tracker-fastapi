@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def use_psycopg_driver(cls, url: str) -> str:
-        """Make SQLAlchemy use psycopg 3 instead of its psycopg2 default."""
+        """Name the psycopg 3 driver explicitly, whatever SQLAlchemy defaults to."""
         for prefix in ("postgresql://", "postgres://"):
             if url.startswith(prefix):
                 return "postgresql+psycopg://" + url.removeprefix(prefix)

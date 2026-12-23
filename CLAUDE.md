@@ -43,7 +43,7 @@ frontend/
 - Currency is INR. The API takes and returns integer paise; the UI converts to rupees. Never use floats for money.
 
 Database notes:
-- Neon gives a `postgresql://` URL, which SQLAlchemy sends to psycopg2 by default. `config.py` converts it to `postgresql+psycopg://`; the app and Alembic both use the converted URL.
+- `config.py` converts `postgresql://` and `postgres://` URLs to `postgresql+psycopg://`, so the driver is always psycopg 3 (SQLAlchemy 2.0 defaults to psycopg2, 2.1 to psycopg 3). The app and Alembic both use the converted URL.
 - SQLite ignores foreign keys unless `PRAGMA foreign_keys=ON` is set on every connection. Set it in `database.py`, and make sure tests use it too.
 
 ## API (prefix `/api`)
