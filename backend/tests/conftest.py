@@ -61,3 +61,21 @@ def client(migrated_engine):
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+def sign_up_and_log_in(client, email: str) -> dict[str, str]:
+    """Create a user and return the headers that prove who they are."""
+    account = {"email": email, "password": "correct horse"}
+    assert client.post("/api/auth/signup", json=account).status_code == 201
+    token = client.post("/api/auth/login", json=account).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def user_a(client):
+    return sign_up_and_log_in(client, "a@example.com")
+
+
+@pytest.fixture
+def user_b(client):
+    return sign_up_and_log_in(client, "b@example.com")
