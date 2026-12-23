@@ -3,9 +3,11 @@
 A web app for keeping track of your own spending, in Indian rupees. Sign up, add
 your expenses, and see what you spent by period and category.
 
-The API and its database are online. The website still runs on your own computer.
+**Live website: https://spendlog-one.vercel.app**
 
-Live API: https://expense-tracker-fastapi-gi32.onrender.com/docs
+The first visit after a quiet spell can take about a minute, because the free
+server sleeps when nobody uses it. The API has its own test page at
+https://expense-tracker-fastapi-gi32.onrender.com/docs.
 
 ## Features
 
@@ -23,6 +25,7 @@ Live API: https://expense-tracker-fastapi-gi32.onrender.com/docs
 | Database | SQLite for development, PostgreSQL (Neon) for production |
 | Login | JWT tokens, and passwords hashed with argon2 |
 | Frontend | React, TypeScript, Vite |
+| Hosting | Vercel (website), Render (API), Neon (database) |
 | Tests | pytest, Vitest |
 
 ## Run it
@@ -119,6 +122,16 @@ that changes `backend/` goes live automatically.
   yourself, as shown above, before pushing code that needs new tables.
 - On the free plan the API sleeps after 15 minutes without visitors. The next
   request takes about a minute.
+
+## The online website (Vercel)
+
+Vercel builds the `frontend` folder of the `main` branch after every push. In
+Vercel, Root Directory is `frontend` and the Framework Preset is Vite. It needs no
+environment variables.
+
+`frontend/vercel.json` sends `/api` requests to Render, sends other addresses to the
+app, and adds the security headers. If the API's address ever changes, update it
+there.
 
 ## Settings
 

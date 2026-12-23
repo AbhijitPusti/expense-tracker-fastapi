@@ -10,11 +10,12 @@ Full-stack app: users sign up, log in, and manage their own expenses.
 - Steps 1 to 8 are done and pushed to `main`, along with two extras: abuse limits (see Security rules) and a website redesign.
 - Step 9 is done: the Neon database (project `expense-tracker`, Singapore, Postgres 18) has its tables.
 - Step 10 is done: the API is live on Render's free plan at https://expense-tracker-fastapi-gi32.onrender.com. Pushing a change in `backend/` to `main` deploys it.
-- Next: step 11. The website is not deployed yet.
-- Tests: 155 backend (on SQLite and on Neon) and 70 frontend, all passing.
+- Step 11, round 1 is done: the website is live on Vercel at https://spendlog-one.vercel.app. Every push to `main` deploys it.
+- Next: step 11, round 2, the login limit per visitor.
+- Tests: 155 backend (on SQLite and on Neon) and 73 frontend, all passing.
 - Open items to settle during deployment:
   - Backups: Neon's 6-hour restore for now; take a manual snapshot once there is real data.
-  - Step 11: add a limit per visitor (IP address); send security headers from Vercel.
+  - Step 11, round 2: add a limit per visitor (IP address). First check which address reaches the API through Vercel and Render, and whether it can be faked by calling Render directly.
 
 Update this section when a step is finished.
 
@@ -48,9 +49,10 @@ frontend/
     api/           # one fetch wrapper that attaches the token
     auth/          # login state and token storage
     pages/         # Login, Signup, Expenses
-    components/    # AuthForm, ProtectedRoute, ExpenseForm, ExpenseList, Filters
+    components/    # AuthForm, ProtectedRoute, ExpenseForm, ExpenseList, Filters, SlowNotice
     money.ts       # rupees <-> paise
     dates.ts       # date helpers
+  vercel.json      # API forwarding, page fallback, security headers
 ```
 
 ## Data model
@@ -154,5 +156,6 @@ An approval covers the current step only. If I ask for changes, make them, retes
 - Render settings kept on purpose: `WEB_CONCURRENCY=1` (attempt counts live in one process's memory), `PYTHON_VERSION=3.15.2`, and `/docs` stays public.
 - `backend/constraints.txt` pins every backend package, including indirect ones. Update it with `requirements.txt`.
 - Render: root `backend`, start with `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, set `DATABASE_URL` and a new `JWT_SECRET`. Do not use SQLite here, because the files are lost on restart.
+- The security headers in `vercel.json` allow only our own scripts, styles and API calls. Inline scripts, outside fonts and outside services are blocked until they are added there.
 - Vercel: root `frontend`; in `vercel.json`, rewrite `/api/*` to the Render URL and other routes to `index.html`.
 - Finish by testing signup, login and CRUD on the live URL.
