@@ -5,6 +5,7 @@ import { api, setSessionEndedHandler } from "../api/client";
 import { clearToken, getToken, saveToken } from "./token";
 
 type Auth = {
+  token: string | null;
   isLoggedIn: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string) => Promise<void>;
@@ -15,11 +16,18 @@ const AuthContext = createContext<Auth | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // Having a token only decides what we show. The backend checks if it's valid.
-  const [isLoggedIn, setIsLoggedIn] = useState(() => getToken() !== null);
+  const [token, setToken] = useState(getToken);
 
   useEffect(() => {
-    setSessionEndedHandler(() => setIsLoggedIn(false));
-    return () => setSessionEndedHandler(() => {});
+    const readTokenAgain = () => setToken(getToken());
+    setSessionEndedHandler(readTokenAgain);
+    // The browser sends "storage" when another tab changes localStorage, so
+    // logging out or switching account in one tab updates all of them.
+    window.addEventListener("storage", readTokenAgain);
+    return () => {
+      setSessionEndedHandler(() => {});
+      window.removeEventListener("storage", readTokenAgain);
+    };
   }, []);
 
   async function login(email: string, password: string) {
@@ -28,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: { email, password },
     });
     saveToken(reply.access_token);
-    setIsLoggedIn(true);
+    setToken(reply.access_token);
   }
 
   async function signup(email: string, password: string) {
@@ -38,11 +46,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function logout() {
     clearToken();
-    setIsLoggedIn(false);
+    setToken(null);
   }
 
   return (
-    <AuthContext value={{ isLoggedIn, login, signup, logout }}>
+    <AuthContext
+      value={{ token, isLoggedIn: token !== null, login, signup, logout }}
+    >
       {children}
     </AuthContext>
   );

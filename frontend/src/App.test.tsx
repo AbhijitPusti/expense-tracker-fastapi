@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, test, vi } from "vitest";
 
@@ -147,4 +147,37 @@ test("logout clears the token and shows login", async () => {
 
   expect(screen.getByRole("heading", { name: "Log in" })).toBeTruthy();
   expect(getToken()).toBeNull();
+});
+
+/** Do what the browser does when another tab changes localStorage. */
+function changeTokenInAnotherTab(change: () => void) {
+  act(() => {
+    change();
+    window.dispatchEvent(new StorageEvent("storage"));
+  });
+}
+
+test("logging out in another tab shows login here too", async () => {
+  saveToken("valid");
+  fakeBackend({ "/api/auth/me": ME });
+  openPage("/expenses");
+  await screen.findByText("asha@example.com");
+
+  changeTokenInAnotherTab(() => localStorage.clear());
+
+  expect(screen.getByRole("heading", { name: "Log in" })).toBeTruthy();
+  expect(screen.queryByText("asha@example.com")).toBeNull();
+});
+
+test("switching account in another tab replaces the data here", async () => {
+  saveToken("asha-token");
+  fakeBackend({ "/api/auth/me": ME });
+  openPage("/expenses");
+  await screen.findByText("asha@example.com");
+
+  fakeBackend({ "/api/auth/me": { body: { id: 2, email: "ravi@example.com" } } });
+  changeTokenInAnotherTab(() => saveToken("ravi-token"));
+
+  expect(screen.queryByText("asha@example.com")).toBeNull(); // gone at once
+  expect(await screen.findByText("ravi@example.com")).toBeTruthy();
 });

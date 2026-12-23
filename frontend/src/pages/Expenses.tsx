@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { api } from "../api/client";
+import { ApiError, api } from "../api/client";
 import {
   NO_FILTERS,
   PAGE_SIZE,
@@ -27,19 +27,33 @@ export function Expenses() {
   const [reloadCount, setReloadCount] = useState(0);
   const [page, setPage] = useState<ExpensePage | null>(null);
   const [editing, setEditing] = useState<Expense | null>(null);
-  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  // An object, so that showing the same text twice restarts the timer.
+  const [message, setMessage] = useState<{ text: string } | null>(null);
 
   const datesProblem = customDatesProblem(filters);
+  const hasFilters = filters.period !== "" || filters.category !== "";
 
   useEffect(() => {
+    if (user) return;
     let isCurrent = true;
     api<User>("/auth/me")
       .then((me) => isCurrent && setUser(me))
-      .catch((problem: Error) => isCurrent && setError(problem.message));
+      // Only the email in the header is missing, so the page still works.
+      // "Try again" below also asks for it again.
+      .catch(() => {});
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [user, reloadCount]);
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), 5000);
+    return () => clearTimeout(timer);
+  }, [message]);
 
   // Fetch the list again whenever the filters, page or data change.
   useEffect(() => {
@@ -47,6 +61,8 @@ export function Expenses() {
     // Set to false when a newer request replaces this one, so that a slow old
     // reply can't overwrite a newer list.
     let isCurrent = true;
+    setIsLoading(true);
+    setLoadError("");
     listExpenses(filters, offset)
       .then((result) => {
         if (!isCurrent) return;
@@ -56,9 +72,14 @@ export function Expenses() {
           return;
         }
         setPage(result);
-        setError("");
+        setIsLoading(false);
       })
-      .catch((problem: Error) => isCurrent && setError(problem.message));
+      .catch((problem: Error) => {
+        if (!isCurrent) return;
+        setPage(null); // the old list doesn't belong to the new filters
+        setLoadError(problem.message);
+        setIsLoading(false);
+      });
     return () => {
       isCurrent = false;
     };
@@ -73,6 +94,11 @@ export function Expenses() {
 
   async function handleAdd(input: ExpenseInput) {
     await createExpense(input);
+    setMessage({
+      text: hasFilters
+        ? "Expense added. If you can't see it, check your filters."
+        : "Expense added.",
+    });
     reload();
   }
 
@@ -80,17 +106,22 @@ export function Expenses() {
     if (!editing) return;
     await updateExpense(editing.id, input);
     setEditing(null);
+    setMessage({ text: "Changes saved." });
     reload();
   }
 
   async function handleDelete(expense: Expense) {
     if (!window.confirm(`Delete "${expense.title}"? This can't be undone.`)) return;
+    setDeleteError("");
     try {
       await deleteExpense(expense.id);
       if (editing?.id === expense.id) setEditing(null);
+      setMessage({ text: "Expense deleted." });
       reload();
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Something went wrong.");
+      setDeleteError(problem instanceof Error ? problem.message : "Something went wrong.");
+      // Already deleted, perhaps in another tab, so the list is out of date.
+      if (problem instanceof ApiError && problem.status === 404) reload();
     }
   }
 
@@ -120,15 +151,25 @@ export function Expenses() {
 
         <Filters filters={filters} onChange={changeFilters} />
 
-        {error && (
+        {deleteError && (
           <p role="alert" className="error">
-            {error}
+            {deleteError}
           </p>
         )}
         {datesProblem && <p>{datesProblem}</p>}
 
+        {!datesProblem && loadError && (
+          <div role="alert" className="panel">
+            <p className="error">{loadError}</p>
+            <button type="button" className="secondary" onClick={reload}>
+              Try again
+            </button>
+          </div>
+        )}
+        {!datesProblem && isLoading && !page && <p>Loading your expenses…</p>}
+
         {!datesProblem && page && (
-          <>
+          <div className={isLoading ? "results updating" : "results"} aria-busy={isLoading}>
             <p className="total">
               <strong>{formatRupees(page.total_amount_paise)}</strong>{" "}
               <span className="muted">
@@ -137,6 +178,7 @@ export function Expenses() {
             </p>
             <ExpenseList
               expenses={page.items}
+              hasFilters={hasFilters}
               onEdit={setEditing}
               onDelete={handleDelete}
             />
@@ -163,8 +205,13 @@ export function Expenses() {
                 </button>
               </nav>
             )}
-          </>
+          </div>
         )}
+
+        {/* Always present, so that screen readers notice when its text changes. */}
+        <div role="status" className="message">
+          {message?.text}
+        </div>
       </main>
     </>
   );

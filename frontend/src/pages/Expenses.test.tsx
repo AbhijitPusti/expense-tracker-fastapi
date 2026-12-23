@@ -11,6 +11,7 @@ type Call = { method: string; url: URL; body: unknown };
 let saved: Expense[];
 let calls: Call[];
 let failNextSave: { status: number; detail: string } | null;
+let listIsBroken: boolean;
 
 const TEA: Expense = {
   id: 1,
@@ -35,6 +36,7 @@ async function fakeFetch(path: string, init: RequestInit): Promise<Response> {
     return Response.json({ id: 1, email: "asha@example.com" });
   }
   if (method === "GET") {
+    if (listIsBroken) return new Response(null, { status: 500 });
     const offset = Number(url.searchParams.get("offset"));
     return Response.json({
       items: saved.slice(offset, offset + 20),
@@ -64,6 +66,7 @@ beforeEach(() => {
   saved = [TEA];
   calls = [];
   failNextSave = null;
+  listIsBroken = false;
   vi.stubGlobal("fetch", fakeFetch);
 });
 
@@ -179,7 +182,7 @@ test("deleting happens only after confirming", async () => {
 
   confirm.mockReturnValue(true);
   click("Delete Tea");
-  expect(await screen.findByText("No expenses found.")).toBeTruthy();
+  expect(await screen.findByText("No expenses yet. Add your first one above.")).toBeTruthy();
 });
 
 test("filters are sent to the backend", async () => {
@@ -277,4 +280,83 @@ test("HTML in a title is shown as text", async () => {
 
   expect(await screen.findByText("<img src=x onerror=alert(1)>")).toBeTruthy();
   expect(document.querySelector("img")).toBeNull();
+});
+
+test("shows a loading message until the list arrives", async () => {
+  openPage();
+
+  expect(screen.getByText("Loading your expenses…")).toBeTruthy();
+  await screen.findByText("Tea");
+  expect(screen.queryByText("Loading your expenses…")).toBeNull();
+});
+
+test("a failed load hides the old list, and Try again recovers", async () => {
+  openPage();
+  await screen.findByText("Tea");
+  listIsBroken = true;
+  type("Show category", "Health");
+
+  expect((await screen.findByRole("alert")).textContent).toContain("The server has a problem");
+  expect(screen.queryByText("Tea")).toBeNull();
+  expect(screen.queryByText("1 expense")).toBeNull();
+
+  listIsBroken = false;
+  click("Try again");
+  expect(await screen.findByText("Tea")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(lastQuery()).toMatchObject({ category: "Health" });
+});
+
+test("an empty list says whether filters are the reason", async () => {
+  saved = [];
+  openPage();
+  expect(await screen.findByText("No expenses yet. Add your first one above.")).toBeTruthy();
+
+  type("Period", "week");
+  expect(await screen.findByText("No expenses match these filters.")).toBeTruthy();
+});
+
+test("each change is confirmed with a message", async () => {
+  vi.stubGlobal("confirm", () => true);
+  openPage();
+  await screen.findByText("Tea");
+  const message = () => screen.getByRole("status").textContent;
+
+  type("Title", "Medicine");
+  type("Amount (₹)", "50");
+  click("Add expense");
+  await waitFor(() => expect(message()).toBe("Expense added."));
+
+  await screen.findByText("Medicine");
+  click("Edit Medicine");
+  click("Save changes");
+  await waitFor(() => expect(message()).toBe("Changes saved."));
+
+  click("Delete Medicine");
+  await waitFor(() => expect(message()).toBe("Expense deleted."));
+});
+
+test("adding with a filter on explains why it may not be visible", async () => {
+  openPage();
+  await screen.findByText("Tea");
+  type("Period", "week");
+  type("Title", "Medicine");
+  type("Amount (₹)", "50");
+  click("Add expense");
+
+  await waitFor(() =>
+    expect(screen.getByRole("status").textContent).toContain("check your filters"),
+  );
+});
+
+test("deleting something already deleted explains it and refreshes the list", async () => {
+  vi.stubGlobal("confirm", () => true);
+  openPage();
+  await screen.findByText("Tea");
+  failNextSave = { status: 404, detail: "Expense not found" };
+  saved = [];
+  click("Delete Tea");
+
+  expect((await screen.findByRole("alert")).textContent).toBe("Expense not found");
+  await waitFor(() => expect(screen.queryByText("Tea")).toBeNull());
 });

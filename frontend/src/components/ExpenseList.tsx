@@ -4,12 +4,21 @@ import { formatRupees } from "../money";
 
 type Props = {
   expenses: Expense[];
+  hasFilters: boolean;
   onEdit: (expense: Expense) => void;
   onDelete: (expense: Expense) => void;
 };
 
-export function ExpenseList({ expenses, onEdit, onDelete }: Props) {
-  if (expenses.length === 0) return <p>No expenses found.</p>;
+export function ExpenseList({ expenses, hasFilters, onEdit, onDelete }: Props) {
+  if (expenses.length === 0) {
+    return (
+      <p>
+        {hasFilters
+          ? "No expenses match these filters."
+          : "No expenses yet. Add your first one above."}
+      </p>
+    );
+  }
 
   return (
     <ul className="expense-list">
