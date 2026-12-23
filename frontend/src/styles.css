@@ -55,6 +55,7 @@ label {
 
 /* 1rem text stops iPhones from zooming in when a field is tapped. */
 input,
+select,
 button {
   padding: 0.6rem 0.75rem;
   font: inherit;
@@ -126,4 +127,105 @@ button.secondary {
   max-width: 50rem;
   margin: 0 auto;
   padding: 1.5rem 1rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+  background: white;
+}
+
+.panel {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.expense-form,
+.filters {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.expense-form h2,
+.wide {
+  grid-column: 1 / -1;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.total strong {
+  font-size: 1.5rem;
+}
+
+.expense-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.expense-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+}
+
+.expense-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.details {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Digits of equal width, so amounts line up. */
+.amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+button.danger {
+  color: var(--error);
+}
+
+.pager {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+/* Hidden on screen, but still read out by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

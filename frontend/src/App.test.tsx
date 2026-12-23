@@ -9,14 +9,17 @@ import { getToken, saveToken } from "./auth/token";
 type Reply = { status?: number; body: unknown };
 
 const ME = { body: { id: 1, email: "asha@example.com" } };
+const EMPTY_LIST = { body: { items: [], total: 0, total_amount_paise: 0 } };
 const TOKEN = { body: { access_token: "new-token", token_type: "bearer" } };
 
 /** Replace the backend with fixed replies, and return the calls it received. */
 function fakeBackend(replies: Record<string, Reply>) {
+  const allReplies: Record<string, Reply> = { "/api/expenses": EMPTY_LIST, ...replies };
   const calls: string[] = [];
-  vi.stubGlobal("fetch", async (path: string) => {
+  vi.stubGlobal("fetch", async (url: string) => {
+    const path = url.split("?")[0];
     calls.push(path);
-    const reply = replies[path];
+    const reply = allReplies[path];
     if (!reply) throw new Error(`Unexpected request: ${path}`);
     return Response.json(reply.body, { status: reply.status ?? 200 });
   });
@@ -90,7 +93,7 @@ test("signup creates the account and then logs in", async () => {
   submitForm("Sign up");
 
   expect(await screen.findByText("asha@example.com")).toBeTruthy();
-  expect(calls).toEqual(["/api/auth/signup", "/api/auth/login", "/api/auth/me"]);
+  expect(calls.slice(0, 2)).toEqual(["/api/auth/signup", "/api/auth/login"]);
 });
 
 test("signup with a taken email shows the reason", async () => {
